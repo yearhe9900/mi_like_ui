@@ -244,39 +244,32 @@ class MiTransparencyTokens {
   static const Color scrimBaseDark = Color(0xFF000000);
   static const Color scrimBaseLight = Color(0xFFF3F3F3);
 
-  /// 深色压色曲线（HyperOS 设置「显示与亮度」页素材逐帧度量；顶部不透明）：
-  /// α 1.000 → 1.000 → 0.956 → 0.875 → 0.770 → 0.646 → 0.506 → 0.351 →
-  /// 0.182 → 0.000。前两档同为 1.000 = 顶部实心平台段（到 63.6dp）。
-  /// 各档对应的 y（dp）见 `MiTopBarPalette.dark.scrimGradient.stops`。
+  /// 深色压色曲线（Telegram iOS 26 风格「渐进雾化」配方，外部真机验证
+  /// 交叉参考；去实底改版）：α 0.880 → 0.700（52%）→ 0.260（80%）→
+  /// 0.000（100%）。**顶部绝不拉到实底** —— 指南的核心主张：遮住锐利
+  /// 文字主要靠下层 `blur(18px)` 柔焦，色罩峰值 0.88 足够压住状态栏对比度，
+  /// 实底 1.0 会把滚动内容糊成厚重的「死黑墙」（卡片没滚到就已经发灰）。
+  /// 历史：旧口径为 HyperOS「显示与亮度」页逐帧度量的 1.000 实心平台段
+  ///（到 63.6dp）+ 10 档衰减，本轮按指南替换。
+  /// 各档对应的 y（比例）见 `MiTopBarPalette.dark.scrimGradient.stops`。
   static const List<Color> scrimGradientDark = <Color>[
-    Color.fromRGBO(0, 0, 0, 1.000), // y   0.0dp
-    Color.fromRGBO(0, 0, 0, 1.000), // y  63.6dp（实心段下沿）
-    Color.fromRGBO(0, 0, 0, 0.956), // y  71.8dp
-    Color.fromRGBO(0, 0, 0, 0.875), // y  79.9dp
-    Color.fromRGBO(0, 0, 0, 0.770), // y  88.1dp
-    Color.fromRGBO(0, 0, 0, 0.646), // y  96.3dp
-    Color.fromRGBO(0, 0, 0, 0.506), // y 104.4dp
-    Color.fromRGBO(0, 0, 0, 0.351), // y 112.6dp
-    Color.fromRGBO(0, 0, 0, 0.182), // y 120.7dp
-    Color.fromRGBO(0, 0, 0, 0.000), // y 128.9dp
+    Color.fromRGBO(0, 0, 0, 0.880), // 0%
+    Color.fromRGBO(0, 0, 0, 0.700), // 52%
+    Color.fromRGBO(0, 0, 0, 0.260), // 80%
+    Color.fromRGBO(0, 0, 0, 0.000), // 100%
   ];
 
-  /// 亮色压色曲线（本轮度量，α 0.650 → 0）：0.650 → 0.634 → 0.606 → 0.594 →
-  /// 0.577 → 0.530 → 0.501 → 0.427 → 0.314 → 0.183 → 0.055 → 0.000。
-  /// 全段半透明 → 一段模糊都不能省（对比深色有 63.6dp 实心段可跳过）。
+  /// 亮色压色曲线（同指南配方；去实底改版）：α 0.860 → 0.680（52%）→
+  /// 0.240（80%）→ 0.000（100%）。基色仍取页底色 #F3F3F3（指南要求
+  /// 色罩 RGB = 页面主底色，本库页底即 243,243,243；指南样例的
+  /// <245,245,247> 换成本库页底后保留同一 alpha 曲线与停点）。
+  /// 峰值由旧度量的 0.650 抬到 0.860：与深色对称，保证状态栏 / 标题在
+  /// 任意滚过内容上仍可读，同时全段半透明（无实心段，一段模糊都不能省）。
   static const List<Color> scrimGradientLight = <Color>[
-    Color.fromRGBO(243, 243, 243, 0.650), // y   0.0dp
-    Color.fromRGBO(243, 243, 243, 0.634), // y  33.5dp
-    Color.fromRGBO(243, 243, 243, 0.606), // y  41.2dp
-    Color.fromRGBO(243, 243, 243, 0.594), // y  56.7dp
-    Color.fromRGBO(243, 243, 243, 0.577), // y  72.2dp
-    Color.fromRGBO(243, 243, 243, 0.530), // y  79.9dp
-    Color.fromRGBO(243, 243, 243, 0.501), // y  87.6dp
-    Color.fromRGBO(243, 243, 243, 0.427), // y  95.4dp
-    Color.fromRGBO(243, 243, 243, 0.314), // y 103.1dp
-    Color.fromRGBO(243, 243, 243, 0.183), // y 110.8dp
-    Color.fromRGBO(243, 243, 243, 0.055), // y 118.5dp
-    Color.fromRGBO(243, 243, 243, 0.000), // y 122.4dp（以下只剩磨砂）
+    Color.fromRGBO(243, 243, 243, 0.860), // 0%
+    Color.fromRGBO(243, 243, 243, 0.680), // 52%
+    Color.fromRGBO(243, 243, 243, 0.240), // 80%
+    Color.fromRGBO(243, 243, 243, 0.000), // 100%
   ];
 
   /// 返回按钮按压圆盘的柔和高光 alpha（白 @9.4%，420ms 淡入 / 300ms 淡出）。

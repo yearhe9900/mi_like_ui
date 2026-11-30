@@ -114,10 +114,23 @@ void main() {
           MiTransparencyTokens.pressHighlightDark);
       expect(MiTopBarPalette.light.pressHighlight,
           MiTransparencyTokens.pressHighlightLight);
-      // 压色基色：暗纯黑、亮页底色
-      expect(MiTransparencyTokens.scrimGradientDark.first.a, 1.0);
-      expect(MiTransparencyTokens.scrimGradientLight.first.a,
-          closeTo(0.650, 1e-9));
+      // 压色基色：暗纯黑、亮页底色；曲线 = Telegram 配方（去实底）：
+      // 峰值亮 0.860 / 深 0.880 → 52% 0.680/0.700 → 80% 0.240/0.260 → 盒底 0
+      void checkAlphas(List<Color> cs, List<double> expected, String label) {
+        expect(cs, hasLength(expected.length), reason: '$label 档数');
+        for (var i = 0; i < expected.length; i++) {
+          expect(cs[i].a, closeTo(expected[i], 1e-9),
+              reason: '$label 第 $i 档 α');
+        }
+      }
+
+      checkAlphas(MiTransparencyTokens.scrimGradientDark,
+          const [0.880, 0.700, 0.260, 0.0], '深色压色');
+      checkAlphas(MiTransparencyTokens.scrimGradientLight,
+          const [0.860, 0.680, 0.240, 0.0], '亮色压色');
+      // 内置配方均无实心段（scrimOpaqueBottom 全 0 → 模糊一段都不能省）
+      expect(MiTopBarPalette.dark.scrimOpaqueBottom, 0);
+      expect(MiTopBarPalette.light.scrimOpaqueBottom, 0);
     });
 
     test('搜索栏 / 胶囊 / 玻璃导航栏 / 玻璃膜都取统一档位', () {

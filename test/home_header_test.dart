@@ -95,7 +95,8 @@ void main() {
     expect(find.byType(MiTopBar), findsOneWidget);
   });
 
-  testWidgets('头部区磨砂 = 渐进阶梯（平台 8.5dp → 羽化收尾）、0…栏底', (tester) async {
+  testWidgets('头部区磨砂 = 渐进阶梯（平台 8.5dp → 羽化收尾）、0…栏底+18dp 羽化',
+      (tester) async {
     for (final mode in MiThemeMode.values) {
       await pumpHome(tester, mode);
 
@@ -113,8 +114,9 @@ void main() {
       expect(first.top, 0, reason: '从屏顶开始糊，状态栏后面一样糊');
       expect(
         last.bottom,
-        closeTo(156, 0.01),
-        reason: '$mode：糊到栏底（= 胶囊行底）收完，之后完全清晰',
+        closeTo(156 + MiGradientBlurProfile.edgeFeather, 0.01),
+        reason: '$mode：糊到胶囊行底 + 18dp 底缘羽化带才收完（Telegram 配方），'
+            '带内渐隐、非硬切',
       );
 
       // 每段 σ 逐档取自实测曲线：平台段 8.5dp 起单调递减（顶部最糊、
@@ -131,9 +133,14 @@ void main() {
         greaterThan(MiHeaderBlurProfile.bands.last.sigma),
       );
 
-      // 胶囊行底 == 磨砂底：两者必须同源，否则会出现「胶囊下面还糊着」的断层
+      // 曲线名义盒底 == 胶囊行底（两者同源，否则会出现「胶囊下面还糊着」
+      // 的断层）；实际收尾再向下多羽化 18dp（edgeFeather），带内渐隐
       final pillBottom = tester.getRect(find.byType(MiPillTabBar)).bottom;
-      expect(pillBottom, closeTo(last.bottom, 0.01));
+      expect(pillBottom, closeTo(156, 0.01));
+      expect(
+        last.bottom,
+        closeTo(pillBottom + MiGradientBlurProfile.edgeFeather, 0.01),
+      );
     }
   });
 
@@ -144,12 +151,13 @@ void main() {
     final pillTop = tester.getTopLeft(find.byType(MiPillTabBar)).dy;
     final heroTop = tester.getTopLeft(find.byKey(const ValueKey('homeHero'))).dy;
 
-    // 静止态：横幅 0…186 跨越磨砂底（156）—— 上半被糊、下半锐利，一眼可见
+    // 静止态：横幅 0…186 跨越磨砂带（156 + 18 羽化 = 174）—— 上半被糊、
+    // 下半锐利，一眼可见
     expect(heroTop, 0);
     expect(
       tester.getRect(find.byKey(const ValueKey('homeHero'))).bottom,
-      greaterThan(156),
-      reason: '横幅必须伸到磨砂带以外，否则看不出「到栏底就清晰」',
+      greaterThan(156 + MiGradientBlurProfile.edgeFeather),
+      reason: '横幅必须伸到磨砂带以外，否则看不出「出带就清晰」',
     );
 
     await tester.drag(find.byType(ListView), const Offset(0, -80));

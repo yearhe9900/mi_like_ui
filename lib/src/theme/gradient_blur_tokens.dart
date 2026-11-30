@@ -66,6 +66,18 @@ class MiGradientBlurProfile {
   /// 低于该 σ 的模糊段**不绘制**（= [MiTransparencyTokens.minVisibleSigma]）。
   static const double minVisibleSigma = MiTransparencyTokens.minVisibleSigma;
 
+  /// 作用区底缘以下**额外向下羽化**的高度（dp）= 18。
+  ///
+  /// 配方来源：Telegram iOS 26 风格「渐进毛玻璃 + 轻透色罩」边缘过渡指南
+  /// 的实测值（外部项目真机验证，作交叉参考）—— 顶部遮罩高度 = 顶栏总高
+  /// **+ 18px**，让磨砂与压色在栏底之下再向下渐隐一段，内容穿过栏底时读不出
+  /// 「曲线到此为止」的交界。
+  ///
+  /// 实现与盒高拉伸同一机制：σ 阶梯（及顶栏压色渐变的归一化坐标）整体拉伸
+  /// 到「作用区 + 18dp」处归零 —— 形状固定、范围跟着走，作用区的**布局**
+  /// 声明值不变（多出来的 18dp 只是绘制溢出，见 `MiGradientBlur`）。
+  static const double edgeFeather = 18.0;
+
   /// 8 段定 σ 阶梯：段位 / 段高是几何（见 [_tops] / [_heights]），每段的 σ
   /// 逐档取自 [MiTransparencyTokens.blurSigmaRamp]（度量控制点分段线性插值）。
   ///

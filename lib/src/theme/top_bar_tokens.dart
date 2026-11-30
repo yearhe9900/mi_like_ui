@@ -46,20 +46,17 @@ import 'transparency_tokens.dart';
 ///
 /// ## 叠色
 ///
-/// **亮色配方（本轮度量）**：叠色 = **页底色 #F3F3F3**，α 由 0.650（栏顶）
-/// 平滑衰减到 0（122.4dp）。依据是两处平坦区的交叉验证 ——
-///  * 同帧页底 #F3F3F3(243) 在栏内**全程不变**（243→243）：排除白色叠色；
-///  * 白色卡片填充 255 在栏内 80dp 处读 **249** = 255 − (255−243)×0.50，
-///    而同帧栏外读 255 —— 只有「叠色 = 页底色、α(80dp) ≈ 0.50」能同时
-///    解释这两点（白色叠色会把页底抬亮，纯黑叠色会把卡片压到 ~243）。
-///  α(y) 曲线取自 1-D 逐行反卷积（同行锐利剖面高斯模糊 ↔ 带内剖面做
-///  最小二乘），再经保序回归（PAVA）单调平滑；下方 stop 逐行注明 (y, α)。
+/// **亮 / 深两色同配方**（Telegram iOS 26 风格「渐进雾化」指南，外部真机
+/// 验证作交叉参考；去实底改版）：α 峰值亮 0.860 / 深 0.880，52% 处
+/// 0.680 / 0.700，80% 处 0.240 / 0.260，盒底归零 —— **全段半透明、
+/// 绝不拉到实底**（1.0）。指南的核心主张：遮住锐利文字主要靠下层磨砂
+/// 柔焦，色罩只需 0.86…0.88 峰值保证对比度；实底会把滚动内容糊成厚重的
+///「死黑墙 / 死白墙」。
 ///
-/// **深色配方（沿用既有度量）**：取自 1220×2656 HyperOS 设置「显示与亮度」
-/// 页素材 —— 该页栏顶是**不透明黑**：沿蓝卡平坦填充做纵向取样得透射比
-/// 0.01…1.00（y = 64.4…128.9dp）。平坦色块在模糊下亮度不变，故该透射比
-/// 只能来自叠色，α 顶部 ≈ 1.0。深浅两页的顶部 α 不同（1.0 vs 0.65）是
-/// **两页各自的度量结果**，不做归一：磨砂材质共用，叠色各随其参考页。
+/// 基色不变：亮 = 页底色 #F3F3F3（反解排除白色叠加）、深 = 纯黑。
+/// 历史度量（旧口径，本轮被指南配方取代）：亮色 α 0.650 → 0（122.4dp，
+/// 1-D 逐行反卷积 + PAVA）；深色顶部不透明黑 1.000 直到 63.6dp（HyperOS
+///「显示与亮度」页透射比反解）—— 深浅两页各自度量的先例保留在 git 历史。
 ///
 /// 磨砂阶梯的一段：`[top, top + height)` 区间内用定 σ 的 backdrop 模糊。
 ///
@@ -78,8 +75,9 @@ class MiTopBarPalette {  const MiTopBarPalette({
     this.scrimOpaqueBottom = 0,
   });
 
-  /// 顶栏叠色：纵向渐变，顶部最深 → 各自度量处完全透明（渐变坐标按
-  /// 遮罩盒高 [MiTopBarMetrics.scrimHeight] = 128.9dp 归一化）。
+  /// 顶栏叠色：纵向渐变，顶部最深 → 盒底完全透明（渐变坐标按**绘制盒**
+  /// 归一化 = 遮罩盒高 [MiTopBarMetrics.scrimHeight] 128.9dp + 底缘羽化
+  /// [MiGradientBlurProfile.edgeFeather] 18dp，停点是比例值、随盒拉伸）。
   final Gradient scrimGradient;
 
   /// 标题墨色 / 返回箭头墨色。
@@ -92,9 +90,9 @@ class MiTopBarPalette {  const MiTopBarPalette({
   /// 遮住 —— 渲染时可以直接跳过那几段 backdrop 模糊（零视觉差异的省帧优化，
   /// 见 [MiTopBarBlurBand] 与 `MiTopBar.build`）。
   ///
-  /// * 深色配方：scrim 顶部 α = 1.000（纯黑）直到 63.6dp（stops 0.4934 ×
-  ///   128.9）→ **63.6**；
-  /// * 浅色配方：顶部 α = 0.650，全段半透明 → **0**（一段都不能省）。
+  /// * 当前内置配方（亮 / 深 / 透明）**全部为 0**：去实底改版后叠色峰值
+  ///   0.860 / 0.880、全段半透明，一段模糊都不能省；
+  /// * 保留该机制供宿主自叠**不透明**压色时使用（传下沿 dp 即可省帧）。
   final double scrimOpaqueBottom;
 
   // ── 磨砂材质（明暗通用） ────────────────────────────────────────────────
@@ -109,58 +107,44 @@ class MiTopBarPalette {  const MiTopBarPalette({
   static final List<MiTopBarBlurBand> blurBands =
       MiGradientBlurProfile.bands;
 
-  /// 深色配方（HyperOS 设置「显示与亮度」页素材逐帧度量；顶部不透明）。
+  /// 深色配方（Telegram iOS 26 风格指南配方；去实底：峰值 0.880、全段半透明）。
   ///
   /// 色值（含各档 α）在 [MiTransparencyTokens.scrimGradientDark]，这里只给
-  /// 几何：每档对应的 y 除以 [MiTopBarMetrics.scrimHeight] 128.9 的归一化位置。
+  /// 几何：指南停点 0% / 52% / 80% / 100%（比例值，随绘制盒拉伸）。
   static const MiTopBarPalette dark = MiTopBarPalette(
     scrimGradient: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       stops: [
-        0.0, // y  0.0dp
-        0.49340, // y 63.6dp  —— alpha 1.000（实心段下沿）
-        0.55672, // y 71.8dp  —— 0.956
-        0.62009, // y 79.9dp  —— 0.875
-        0.68340, // y 88.1dp  —— 0.770
-        0.74670, // y 96.3dp  —— 0.646
-        0.81001, // y 104.4dp —— 0.506
-        0.87339, // y 112.6dp —— 0.351
-        0.93670, // y 120.7dp —— 0.182
-        1.0, // y 128.9dp —— 0.000
+        0.0, // 0%   —— alpha 0.880
+        0.52, // 52%  —— 0.700
+        0.80, // 80%  —— 0.260
+        1.0, // 100% —— 0.000（盒底归零，含 18dp 羽化带）
       ],
       colors: MiTransparencyTokens.scrimGradientDark,
     ),
     ink: MiColors.foreground,
     pressHighlight: MiTransparencyTokens.pressHighlightDark,
-    // 顶部 α = 1.000 纯黑直到 63.6dp（stops 0.4934 × scrimHeight 128.9）
-    scrimOpaqueBottom: 63.6,
+    // 去实底：峰值 0.880 < 1 → 无实心段，模糊一段都不能省
+    scrimOpaqueBottom: 0,
   );
 
-  /// 浅色配方（**本轮度量**：叠色 = 页底色 #F3F3F3，α 0.650 → 0）。
+  /// 浅色配方（同指南配方：页底色 #F3F3F3，峰值 0.860 → 盒底 0）。
   static const MiTopBarPalette light = MiTopBarPalette(
     scrimGradient: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       stops: [
-        0.0, // y   0.0dp —— alpha 0.650
-        0.25989, // y  33.5dp —— 0.634
-        0.31963, // y  41.2dp —— 0.606
-        0.43988, // y  56.7dp —— 0.594
-        0.56012, // y  72.2dp —— 0.577
-        0.61986, // y  79.9dp —— 0.530
-        0.67960, // y  87.6dp —— 0.501
-        0.74011, // y  95.4dp —— 0.427
-        0.79984, // y 103.1dp —— 0.314
-        0.85958, // y 110.8dp —— 0.183
-        0.91932, // y 118.5dp —— 0.055
-        0.94957, // y 122.4dp —— 0.000（以下只剩磨砂，无叠色）
+        0.0, // 0%   —— alpha 0.860
+        0.52, // 52%  —— 0.680
+        0.80, // 80%  —— 0.240
+        1.0, // 100% —— 0.000（盒底归零，含 18dp 羽化带）
       ],
       colors: MiTransparencyTokens.scrimGradientLight,
     ),
     ink: MiColors.foregroundLight,
     pressHighlight: MiTransparencyTokens.pressHighlightLight,
-    // 亮色叠色顶部 α 仅 0.650 → 全段半透明，模糊一段都不能省
+    // 亮色全段半透明（峰值 0.860），模糊一段都不能省
     scrimOpaqueBottom: 0,
   );
 

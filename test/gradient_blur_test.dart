@@ -217,7 +217,10 @@ void main() {
       const height = 128.9;
       await pump(tester, height: height);
 
-      final bands = MiGradientBlur.bandsFor(extent: height);
+      // 绘制范围 = 作用区 + 底缘羽化 18dp（布局盒仍是 height）
+      final bands = MiGradientBlur.bandsFor(
+        extent: height + MiGradientBlurProfile.edgeFeather,
+      );
       final filters = find.byType(BackdropFilter);
       expect(filters, findsNWidgets(bands.length));
 
@@ -236,10 +239,17 @@ void main() {
         expect(rect.height, closeTo(band.height, 0.01));
       }
 
-      // 组件自身高度 = 作用区高度（它只是叠在内容上的一层底，不占布局）
+      // 组件自身高度 = 作用区高度（它只是叠在内容上的一层底，不占布局；
+      // 羽化带向下绘制溢出，不改布局盒）
       expect(
         tester.getSize(find.byType(MiGradientBlur)).height,
         closeTo(height, 0.01),
+      );
+      // 羽化带确实画到了作用区底之下（曲线归零点 = height + 18）
+      expect(
+        tester.getRect(filters.last).bottom,
+        greaterThan(height),
+        reason: '底缘羽化 18dp 应让末段溢出作用区底',
       );
     });
 

@@ -24,11 +24,12 @@ import 'top_bar_metrics.dart';
 /// ## 材质
 ///
 /// 材质为「磨砂 + 压色」两层，由 [showBlur] 与 [showSurface] 独立控制，
-/// 绘制为顶栏区域的背景（不占布局高度，高度见 [materialExtent]）：
+/// 绘制为顶栏区域的背景（不占布局高度，高度见 [materialExtent]；两层都
+/// 在盒底之下再向下羽化 [MiGradientBlurProfile.edgeFeather]（18dp）归零）：
 ///
 ///  * **磨砂**（[showBlur]）：backdrop 高斯模糊，按是否有头部区取两种曲线 ——
 ///    * 无头部区（纯标题 / 纯材质）：**渐进磨砂**，σ 自
-///      [MiTopBarPalette.blurSigma]（5.37dp）沿 y 衰减至材质盒底归零
+///      [MiTopBarPalette.blurSigma]（5.37dp）沿 y 衰减至绘制盒底归零
 ///      （[MiGradientBlurProfile.bands]；盒高变化时曲线形状固定、范围等比
 ///      伸缩）；
 ///    * 有头部区（搜索栏 / 标签行）：**渐进磨砂（头部区度量）**，σ 自
@@ -36,7 +37,8 @@ import 'top_bar_metrics.dart';
 ///      后羽化收尾（[headerBlurBands]；本轮 1220×2656 明暗双素材实测，
 ///      曲线见 [MiHeaderBlurProfile]）。
 ///  * **压色**（[showSurface]）：顶部最深、向下渐隐的压色层
-///    （[MiTopBarPalette.scrimGradient]），保证标题可读。大标题形态默认开启；
+///    （[MiTopBarPalette.scrimGradient]，峰值亮 0.86 / 深 0.88、全段
+///    半透明绝不实底），保证标题可读。大标题形态默认开启；
 ///    头部区形态（页面内容本身不压色）建议传 `false`。
 ///
 /// 渐进曲线以分段定 σ 阶梯实现（每段 `ClipRect` + `BackdropFilter`，
@@ -522,9 +524,12 @@ class MiTopBar extends StatefulWidget {
   ///
   /// 就是「顶栏盖住的这块区域」：无头部区 → 度量材质盒
   /// [MiTopBarMetrics.scrimHeight]（128.9dp）；有头部区 → 整条顶栏
-  /// （[occupiedHeight]）。磨砂在这里收尾：无头部区的渐进曲线拉伸到盒底
-  /// 归零（无硬边），有头部区的曲线同样拉伸到盒底归零（[headerBlurBands]）
-  /// —— 实测羽化尾段在胶囊行底之后约 6dp，盒底归零已落在羽化带内。
+  /// （[occupiedHeight]）。磨砂与压色的**绘制**在此之上再向下延伸
+  /// [MiGradientBlurProfile.edgeFeather]（18dp，底缘羽化带，配方值）——
+  /// 曲线拉伸到「盒高 + 18dp」归零：无头部区的渐进曲线与有头部区的
+  /// [headerBlurBands] 同一口径；实测羽化尾段在胶囊行底之后约 6dp，
+  /// 再叠 18dp 羽化带后盒底交界完全不可读。布局（占位 / 让位）仍按本方法
+  /// 的返回值声明，羽化只向下绘制溢出。
   double materialExtent(BuildContext context) {
     if (!hasMaterial) return 0;
     return hasHeaderSlot
@@ -538,24 +543,31 @@ class MiTopBar extends StatefulWidget {
   /// 顶栏只是按自己的材质盒高复用它。这里保留转发仅为既有引用与测试。
   ///
   /// **只服务「无头部区」形态**（纯标题 / 纯材质）—— 那一档是渐进曲线：
-  /// 几何按 [extent]（材质盒高）等比拉伸、σ 不变（[MiGradientBlurProfile.bands]
-  /// 末段落在 119dp，材质盒 128.9dp 就整体拉到 128.9 才归零）。有头部区的
-  /// 形态走另一条实测曲线，见 [headerBlurBands]。
+  /// 几何按 [extent]（材质盒高）+ 底缘羽化 [MiGradientBlurProfile.edgeFeather]
+  /// 等比拉伸、σ 不变（[MiGradientBlurProfile.bands] 末段落在 119dp，
+  /// 材质盒 128.9 + 18 = 146.9dp 就整体拉到 146.9 才归零）—— 与
+  /// [MiGradientBlur] 的实际渲染逐段同源。有头部区的形态走另一条实测曲线，
+  /// 见 [headerBlurBands]。
   @visibleForTesting
   static List<MiTopBarBlurBand> visibleBlurBands(
     MiTopBarPalette palette, {
     double extent = MiTopBarMetrics.scrimHeight,
     bool underSurface = true,
-  }) =>
-      MiGradientBlur.bandsFor(
-        extent: extent,
-        opaqueScrimBottom:
-            palette.scrimOpaqueBottom * (extent / MiTopBarMetrics.scrimHeight),
-        underSurface: underSurface,
-      );
+  }) {
+    final paint = extent + MiGradientBlurProfile.edgeFeather;
+    return MiGradientBlur.bandsFor(
+      extent: paint,
+      // 压色渐变铺在绘制盒（含羽化）上，比例 stop 按同一盒换算
+      opaqueScrimBottom:
+          palette.scrimOpaqueBottom * (paint / MiTopBarMetrics.scrimHeight),
+      underSurface: underSurface,
+    );
+  }
 
   /// **有头部区**形态的磨砂：按头部区实测曲线（[MiHeaderBlurProfile]）铺成
-  /// 分段定 σ 阶梯，拉伸铺满 0…[extent]、盒底归零。
+  /// 分段定 σ 阶梯，拉伸铺满 0…[extent]、带底归零。顶栏自身的生产口径传
+  /// 「材质盒高 + [MiGradientBlurProfile.edgeFeather]（18dp 底缘羽化）」，
+  /// 宿主自拼浮动头部想要同款羽化时同样在自己的盒高上加 18dp。
   ///
   /// 与 [visibleBlurBands] 是两条实测曲线（两个页面形态各自的度量）：
   /// 头部区（首页亮/暗，1220×2656 原生素材）平台段 σ ≈ 8.5dp，沿 y
@@ -760,7 +772,8 @@ class MiTopBar extends StatefulWidget {
                 fade: 1 - progress,
               ));
     // 材质层：磨砂（可关，独立组件）+ 压色（可关），两者共用「顶栏盖住的
-    // 那块区域」，磨砂曲线拉伸到同一高度并在那里归零。
+    // 那块区域」，磨砂曲线与压色渐变拉伸到同一**绘制高**（盒高 + 底缘羽化
+    // 18dp，见 MiGradientBlurProfile.edgeFeather）并在那里归零。
     //
     // ⚠️ 转场期间盒高**钉住不插值**。盒高每帧变一点，磨砂段（头部曲线一档
     // 9 段 `ClipRect` + `BackdropFilter`）的矩形就每帧位移一次 —— 整条头部区
@@ -774,6 +787,12 @@ class MiTopBar extends StatefulWidget {
     final materialHeight = searching && t < 1
         ? targetMaterialHeight + collapsedRow
         : targetMaterialHeight;
+    // 绘制高 = 材质盒 + 底缘羽化 18dp（配方值）。羽化是常量，不随转场
+    // 插值 —— 盒高钉住的约束不受影响；布局（占位 / 让位）仍按
+    // materialHeight 声明，多出的 18dp 纯属向下绘制溢出。
+    final paintHeight = materialHeight > 0
+        ? materialHeight + MiGradientBlurProfile.edgeFeather
+        : 0.0;
 
     return SizedBox(
       // 顶部叠加的根：材质层是**盖在**整条顶栏上的底，不占布局高度 ——
@@ -781,31 +800,34 @@ class MiTopBar extends StatefulWidget {
       // 56 + 44.1 + 16 + 39.9，两者不会被材质盒互相污染。
       width: double.infinity,
       child: Stack(
+        // 材质的羽化带画在顶栏布局盒之下（绘制溢出），不能被裁掉
+        clipBehavior: Clip.none,
         children: [
-          // 0) 材质底（磨砂 + 压色），铺满 materialHeight
+          // 0) 材质底（磨砂 + 压色），铺满 paintHeight（含底缘羽化 18dp）
           if (materialHeight > 0)
             Positioned(
               left: 0,
               right: 0,
               top: 0,
-              height: materialHeight,
+              height: paintHeight,
               child: IgnorePointer(
                 child: Stack(
                   children: [
                     // 1) 磨砂：**两种形态两条实测曲线**（各自度量，见类文档）
                     //    · 无头部区 → 内容区自己那层顶部**渐进**模糊，本体是独立
-                    //      组件 [MiGradientBlur]（与顶栏无关，只是位置正好重合）。
-                    //      压色盒比曲线高时其比例 stop 会一起拉长，实心段下沿
-                    //      按同一比例换算后再交给组件跳过。
+                    //      组件 [MiGradientBlur]（与顶栏无关，只是位置正好重合）；
+                    //      组件内部把曲线拉伸到「height + 18dp 羽化」= paintHeight，
+                    //      与压色盒同高。压色盒比曲线高时其比例 stop 会一起拉长，
+                    //      实心段下沿按同一比例换算后再交给组件跳过。
                     //    · 有头部区 → 头部区自己的**渐进**曲线（[MiHeaderBlurProfile]：
                     //      平台段 8.5dp、线性衰减、胶囊行底后羽化收尾；1220×2656
-                    //      明暗双素材实测），同样拉伸铺满整条栏、盒底归零。
+                    //      明暗双素材实测），拉伸铺满绘制高（含羽化）、带底归零。
                     if (showBlur)
                       if (hasHeaderSlot)
                         ..._uniformBands(
                           headerBlurBands(
                             palette,
-                            extent: materialHeight,
+                            extent: paintHeight,
                             underSurface: showSurface,
                             sigmaScale: sigmaScale,
                           ),
@@ -814,13 +836,13 @@ class MiTopBar extends StatefulWidget {
                         MiGradientBlur(
                           height: materialHeight,
                           opaqueScrimBottom: palette.scrimOpaqueBottom *
-                              (materialHeight / MiTopBarMetrics.scrimHeight),
+                              (paintHeight / MiTopBarMetrics.scrimHeight),
                           underSurface: showSurface,
                           sigmaScale: sigmaScale,
                         ),
-                    // 2) 叠色：顶部最深 → 渐隐（亮色 = 页底色 @0.65→0，深色 = 黑
-                    //    @1→0，两页各自度量，见 MiTopBarPalette 文档）。
-                    //    梯度 stop 是比例值，盒子拉高即等比拉伸。
+                    // 2) 叠色：顶部最深 → 盒底渐隐（亮 = 页底色 @0.86→0，
+                    //    深 = 黑 @0.88→0，Telegram 配方去实底，见 MiTopBarPalette）。
+                    //    梯度 stop 是比例值，盒子拉高即等比拉伸（含 18dp 羽化带）。
                     if (showSurface)
                       Positioned.fill(
                         child: DecoratedBox(

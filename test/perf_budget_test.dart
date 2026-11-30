@@ -15,7 +15,8 @@ import 'package:mi_like_ui/demo/demo_app.dart';
 /// 成果，防止以后改回「8 段全画」或给每个胶囊各挂一个 filter。
 ///
 /// 另外锁住两条**零视觉差异**的省帧规则：
-///  1. 深色顶栏在叠色完全不透明段（0…63.6dp，α = 1.000 纯黑）之内不画模糊；
+///  1. 压色完全不透明段之内的模糊不画（去实底改版后内置配方均无实心段，
+///     该路径只在宿主自叠不透明压色时生效；`scrimOpaqueBottom` 机制保留）；
 ///  2. σ 固定的 filter 走缓存复用（同一 σ 拿到的 `ImageFilter` 是同一实例）。
 ///
 /// 2026-10-27 **实测渐变批**：头部区形态（搜索栏 + 胶囊行）改按实测渐进
@@ -69,27 +70,32 @@ void main() {
     // 2026-10-18 起平板：铺满窗口（768，无外围卡片）+ 用侧栏（导航断点 600，
     // 照 MReader）→ 页面列 647.1，顶栏磨砂比"卡片舞台"时代（720−48）宽一档。
     // 首页 = 头部区形态（悬浮搜索栏 + 胶囊行压在高频横幅上）：9 段渐进 σ
-    // 覆盖 0…156dp + 搜索栏玻璃 1 层 + 胶囊条玻璃 1 层 + 侧栏 1 层 = 12 层。
+    // 覆盖 0…174dp（156 + 18 底缘羽化）+ 搜索栏玻璃 1 层 + 胶囊条玻璃 1 层
+    // + 侧栏 1 层 = 12 层。
+    // 去实底改版（压色不再有实心段）+ 羽化 18dp 后面积重标（实测 +3%）。
     final home = await measure(tester, const Size(768, 1280));
     expect(home.count, lessThanOrEqualTo(12), reason: '首页 $home');
-    expect(home.area, lessThanOrEqualTo(165000), reason: '首页 $home');
+    expect(home.area, lessThanOrEqualTo(170000), reason: '首页 $home');
 
     // 分类页同一形态（搜索栏 + 胶囊行吸顶、无压色）→ 与首页同预算。
     final showcase = await measure(tester, const Size(768, 1280), tab: '分类');
     expect(showcase.count, lessThanOrEqualTo(12), reason: '分类页 $showcase');
-    expect(showcase.area, lessThanOrEqualTo(165000), reason: '分类页 $showcase');
+    expect(showcase.area, lessThanOrEqualTo(170000), reason: '分类页 $showcase');
 
+    // 「我的」= 大标题形态：去实底后 7 段全画（旧口径 5 段，实心段内省掉
+    // 3 段的优化随配方废止）+ 侧栏 1 层 = 8 层；面积含 18dp 羽化带。
     final mine = await measure(tester, const Size(768, 1280), tab: '我的');
-    expect(mine.count, lessThanOrEqualTo(6), reason: '我的 $mine');
-    expect(mine.area, lessThanOrEqualTo(55000), reason: '我的 $mine');
+    expect(mine.count, lessThanOrEqualTo(8), reason: '我的 $mine');
+    expect(mine.area, lessThanOrEqualTo(104000), reason: '我的 $mine');
   });
 
   testWidgets('深色·手机 393×856：模糊层数 / 面积预算', (tester) async {
     addTearDown(tester.view.reset);
-    // 手机档：头部区 9 段（393 × 156）+ 搜索栏 + 胶囊条 + 底栏 = 12 层
+    // 手机档：头部区 9 段（393 × 174 = 156 + 18 羽化）+ 搜索栏 + 胶囊条 +
+    // 底栏 = 12 层；面积阈值按去实底 + 羽化后实测 114,462 +3% 重标
     final phone = await measure(tester, const Size(393, 856));
     expect(phone.count, lessThanOrEqualTo(12), reason: '首页 $phone');
-    expect(phone.area, lessThanOrEqualTo(111000), reason: '首页 $phone');
+    expect(phone.area, lessThanOrEqualTo(118000), reason: '首页 $phone');
   });
 
   testWidgets('深色·桌面 1366×768：侧栏只多一层模糊', (tester) async {
@@ -104,23 +110,25 @@ void main() {
     //
     // 2026-10-27 实机反馈批：零件自绘玻璃 +2 层 + 零件面积；阈值按实测值
     // +3% 重标（与手机 / 平板档同一幅度）。
+    // 去实底 + 底缘羽化 18dp 批：实测 228,547dp²（旧 208,387），阈值同幅重标。
     final desktop = await measure(tester, const Size(1366, 768));
     expect(desktop.count, lessThanOrEqualTo(12), reason: '桌面 $desktop');
-    expect(desktop.area, lessThanOrEqualTo(215000), reason: '桌面 $desktop');
+    expect(desktop.area, lessThanOrEqualTo(235000), reason: '桌面 $desktop');
 
     // 分类页同一形态 → 同预算
     final showcase = await measure(tester, const Size(1366, 768), tab: '分类');
     expect(showcase.count, lessThanOrEqualTo(12), reason: '桌面分类 $showcase');
-    expect(showcase.area, lessThanOrEqualTo(215000), reason: '桌面分类 $showcase');
+    expect(showcase.area, lessThanOrEqualTo(235000), reason: '桌面分类 $showcase');
 
-    // 「我的」= 大标题形态的**渐进曲线**（5 段 × 1120 宽，σ 阶梯在压色实心
-    // 段之下先剔掉 3 段）+ 展开栏 → 实测 6 层 / 92,174。
+    // 「我的」= 大标题形态的**渐进曲线**：去实底后 7 段全画（旧口径 5 段、
+    // 实心段下先剔 3 段）× 1120 宽、含 18dp 羽化带 → 实测 8 层 / 181,872。
     final mine = await measure(tester, const Size(1366, 768), tab: '我的');
-    expect(mine.count, lessThanOrEqualTo(6), reason: '桌面我的 $mine');
-    expect(mine.area, lessThanOrEqualTo(95000), reason: '桌面我的 $mine');
+    expect(mine.count, lessThanOrEqualTo(8), reason: '桌面我的 $mine');
+    expect(mine.area, lessThanOrEqualTo(187000), reason: '桌面我的 $mine');
   });
 
-  testWidgets('深色顶栏：不透明叠色段内不绘制模糊', (tester) async {
+  testWidgets('深色顶栏：去实底后模糊同样从栏顶开始（无实心段可跳）',
+      (tester) async {
     tester.view.devicePixelRatio = 2.0;
     tester.view.physicalSize = const Size(768 * 2, 1280 * 2);
     addTearDown(tester.view.reset);
@@ -139,18 +147,18 @@ void main() {
       matching: find.byType(BackdropFilter),
     );
     expect(filters, findsWidgets);
-    for (final element in filters.evaluate()) {
-      final top = (element.renderObject! as RenderBox)
-              .localToGlobal(Offset.zero)
-              .dy -
-          barTop;
-      // 深色配方的叠色在 0…63.6dp 是 α = 1.000 的纯黑，其下的模糊 100% 不可见
-      expect(
-        top,
-        greaterThanOrEqualTo(MiTopBarMetrics.scrimSolidBottom - 0.01),
-        reason: '段顶 $top 落在不透明叠色里（纯浪费）',
-      );
-    }
+    // 去实底：深色叠色峰值 0.88 全段半透明 → 第一段必须贴栏顶
+    //（回归护栏：一旦谁把深色拉回实底，这里就会看到首段被裁到实心段之下）
+    final firstTop =
+        (filters.evaluate().first.renderObject! as RenderBox)
+                .localToGlobal(Offset.zero)
+                .dy -
+            barTop;
+    expect(
+      firstTop,
+      closeTo(0, 0.01),
+      reason: '深色去实底后模糊一段都不能省，首段应从栏顶开始',
+    );
   });
 
   testWidgets('亮色顶栏：模糊从栏顶开始（叠色半透明，一段都不能省）',
