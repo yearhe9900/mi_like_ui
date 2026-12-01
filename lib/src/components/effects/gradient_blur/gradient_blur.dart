@@ -29,8 +29,8 @@ import '../../../foundations/filter_cache.dart';
 /// 分段定 σ 并列（[MiGradientBlurProfile.bands]）：每段
 /// `ClipRect → BackdropFilter(σ_i)`，σ_i 取曲线在段中点的值。曲线形状
 /// 固定、作用范围随 [height] **加底缘羽化** [MiGradientBlurProfile.edgeFeather]
-///（18dp，Telegram iOS 26 风格边缘配方）等比伸缩并在羽化带底归零，无硬边：
-/// 布局高度仍是 [height]，多出的 18dp 以绘制溢出形式向下渐隐（根 Stack
+///（16dp，Telegram iOS 26 风格边缘配方）等比伸缩并在羽化带底归零，无硬边：
+/// 布局高度仍是 [height]，多出的 16dp 以绘制溢出形式向下渐隐（根 Stack
 /// `clipBehavior: Clip.none`），内容穿过作用区底时读不出交界。
 ///
 /// Flutter 不提供位置相关模糊；对模糊层施加半透明遮罩会破坏其 backdrop，
@@ -54,7 +54,7 @@ class MiGradientBlur extends StatelessWidget {
        assert(sigmaScale > 0, 'sigmaScale 必须为正');
 
   /// 作用区高度（dp）—— 曲线拉伸到「这个高度 + 底缘羽化
-  /// [MiGradientBlurProfile.edgeFeather]（18dp）」并在羽化带底归零。
+  /// [MiGradientBlurProfile.edgeFeather]（16dp）」并在羽化带底归零。
   ///
   /// 默认 [MiGradientBlurProfile.nominalExtent]（119dp，度量曲线自身的跨度）；
   /// 顶栏形态传它的材质盒高（无头部区 128.9 / 有头部区整条栏）。
@@ -130,7 +130,7 @@ class MiGradientBlur extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bands = bandsFor(
-      // 绘制范围 = 作用区 + 底缘羽化 18dp（布局盒仍是 height，溢出向下渐隐）
+      // 绘制范围 = 作用区 + 底缘羽化 16dp（布局盒仍是 height，溢出向下渐隐）
       extent: height + MiGradientBlurProfile.edgeFeather,
       opaqueScrimBottom: opaqueScrimBottom,
       underSurface: underSurface,

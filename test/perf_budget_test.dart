@@ -70,9 +70,9 @@ void main() {
     // 2026-10-18 起平板：铺满窗口（768，无外围卡片）+ 用侧栏（导航断点 600，
     // 照 MReader）→ 页面列 647.1，顶栏磨砂比"卡片舞台"时代（720−48）宽一档。
     // 首页 = 头部区形态（悬浮搜索栏 + 胶囊行压在高频横幅上）：9 段渐进 σ
-    // 覆盖 0…174dp（156 + 18 底缘羽化）+ 搜索栏玻璃 1 层 + 胶囊条玻璃 1 层
+    // 覆盖 0…172dp（156 + 16 底缘羽化）+ 搜索栏玻璃 1 层 + 胶囊条玻璃 1 层
     // + 侧栏 1 层 = 12 层。
-    // 去实底改版（压色不再有实心段）+ 羽化 18dp 后面积重标（实测 +3%）。
+    // 去实底改版（压色不再有实心段）+ 羽化 16dp 后面积重标（实测 +3%）。
     final home = await measure(tester, const Size(768, 1280));
     expect(home.count, lessThanOrEqualTo(12), reason: '首页 $home');
     expect(home.area, lessThanOrEqualTo(170000), reason: '首页 $home');
@@ -83,7 +83,7 @@ void main() {
     expect(showcase.area, lessThanOrEqualTo(170000), reason: '分类页 $showcase');
 
     // 「我的」= 大标题形态：去实底后 7 段全画（旧口径 5 段，实心段内省掉
-    // 3 段的优化随配方废止）+ 侧栏 1 层 = 8 层；面积含 18dp 羽化带。
+    // 3 段的优化随配方废止）+ 侧栏 1 层 = 8 层；面积含 16dp 羽化带。
     final mine = await measure(tester, const Size(768, 1280), tab: '我的');
     expect(mine.count, lessThanOrEqualTo(8), reason: '我的 $mine');
     expect(mine.area, lessThanOrEqualTo(104000), reason: '我的 $mine');
@@ -91,7 +91,7 @@ void main() {
 
   testWidgets('深色·手机 393×856：模糊层数 / 面积预算', (tester) async {
     addTearDown(tester.view.reset);
-    // 手机档：头部区 9 段（393 × 174 = 156 + 18 羽化）+ 搜索栏 + 胶囊条 +
+    // 手机档：头部区 9 段（393 × 172 = 156 + 16 羽化）+ 搜索栏 + 胶囊条 +
     // 底栏 = 12 层；面积阈值按去实底 + 羽化后实测 114,462 +3% 重标
     final phone = await measure(tester, const Size(393, 856));
     expect(phone.count, lessThanOrEqualTo(12), reason: '首页 $phone');
@@ -110,7 +110,7 @@ void main() {
     //
     // 2026-10-27 实机反馈批：零件自绘玻璃 +2 层 + 零件面积；阈值按实测值
     // +3% 重标（与手机 / 平板档同一幅度）。
-    // 去实底 + 底缘羽化 18dp 批：实测 228,547dp²（旧 208,387），阈值同幅重标。
+    // 去实底 + 底缘羽化 16dp 批：实测 228,547dp²（旧 208,387），阈值同幅重标。
     final desktop = await measure(tester, const Size(1366, 768));
     expect(desktop.count, lessThanOrEqualTo(12), reason: '桌面 $desktop');
     expect(desktop.area, lessThanOrEqualTo(235000), reason: '桌面 $desktop');
@@ -121,7 +121,7 @@ void main() {
     expect(showcase.area, lessThanOrEqualTo(235000), reason: '桌面分类 $showcase');
 
     // 「我的」= 大标题形态的**渐进曲线**：去实底后 7 段全画（旧口径 5 段、
-    // 实心段下先剔 3 段）× 1120 宽、含 18dp 羽化带 → 实测 8 层 / 181,872。
+    // 实心段下先剔 3 段）× 1120 宽、含 16dp 羽化带 → 实测 8 层 / 181,872。
     final mine = await measure(tester, const Size(1366, 768), tab: '我的');
     expect(mine.count, lessThanOrEqualTo(8), reason: '桌面我的 $mine');
     expect(mine.area, lessThanOrEqualTo(187000), reason: '桌面我的 $mine');

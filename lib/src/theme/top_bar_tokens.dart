@@ -77,7 +77,7 @@ class MiTopBarPalette {  const MiTopBarPalette({
 
   /// 顶栏叠色：纵向渐变，顶部最深 → 盒底完全透明（渐变坐标按**绘制盒**
   /// 归一化 = 遮罩盒高 [MiTopBarMetrics.scrimHeight] 128.9dp + 底缘羽化
-  /// [MiGradientBlurProfile.edgeFeather] 18dp，停点是比例值、随盒拉伸）。
+  /// [MiGradientBlurProfile.edgeFeather] 16dp，停点是比例值、随盒拉伸）。
   final Gradient scrimGradient;
 
   /// 标题墨色 / 返回箭头墨色。
@@ -119,7 +119,7 @@ class MiTopBarPalette {  const MiTopBarPalette({
         0.0, // 0%   —— alpha 0.880
         0.52, // 52%  —— 0.700
         0.80, // 80%  —— 0.260
-        1.0, // 100% —— 0.000（盒底归零，含 18dp 羽化带）
+        1.0, // 100% —— 0.000（盒底归零，含 16dp 羽化带）
       ],
       colors: MiTransparencyTokens.scrimGradientDark,
     ),
@@ -138,7 +138,7 @@ class MiTopBarPalette {  const MiTopBarPalette({
         0.0, // 0%   —— alpha 0.860
         0.52, // 52%  —— 0.680
         0.80, // 80%  —— 0.240
-        1.0, // 100% —— 0.000（盒底归零，含 18dp 羽化带）
+        1.0, // 100% —— 0.000（盒底归零，含 16dp 羽化带）
       ],
       colors: MiTransparencyTokens.scrimGradientLight,
     ),

@@ -217,7 +217,7 @@ void main() {
       const height = 128.9;
       await pump(tester, height: height);
 
-      // 绘制范围 = 作用区 + 底缘羽化 18dp（布局盒仍是 height）
+      // 绘制范围 = 作用区 + 底缘羽化 16dp（布局盒仍是 height）
       final bands = MiGradientBlur.bandsFor(
         extent: height + MiGradientBlurProfile.edgeFeather,
       );
@@ -245,11 +245,11 @@ void main() {
         tester.getSize(find.byType(MiGradientBlur)).height,
         closeTo(height, 0.01),
       );
-      // 羽化带确实画到了作用区底之下（曲线归零点 = height + 18）
+      // 羽化带确实画到了作用区底之下（曲线归零点 = height + 16）
       expect(
         tester.getRect(filters.last).bottom,
         greaterThan(height),
-        reason: '底缘羽化 18dp 应让末段溢出作用区底',
+        reason: '底缘羽化 16dp 应让末段溢出作用区底',
       );
     });
 

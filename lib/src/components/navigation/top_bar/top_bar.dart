@@ -25,7 +25,7 @@ import 'top_bar_metrics.dart';
 ///
 /// 材质为「磨砂 + 压色」两层，由 [showBlur] 与 [showSurface] 独立控制，
 /// 绘制为顶栏区域的背景（不占布局高度，高度见 [materialExtent]；两层都
-/// 在盒底之下再向下羽化 [MiGradientBlurProfile.edgeFeather]（18dp）归零）：
+/// 在盒底之下再向下羽化 [MiGradientBlurProfile.edgeFeather]（16dp）归零）：
 ///
 ///  * **磨砂**（[showBlur]）：backdrop 高斯模糊，按是否有头部区取两种曲线 ——
 ///    * 无头部区（纯标题 / 纯材质）：**渐进磨砂**，σ 自
@@ -525,10 +525,10 @@ class MiTopBar extends StatefulWidget {
   /// 就是「顶栏盖住的这块区域」：无头部区 → 度量材质盒
   /// [MiTopBarMetrics.scrimHeight]（128.9dp）；有头部区 → 整条顶栏
   /// （[occupiedHeight]）。磨砂与压色的**绘制**在此之上再向下延伸
-  /// [MiGradientBlurProfile.edgeFeather]（18dp，底缘羽化带，配方值）——
-  /// 曲线拉伸到「盒高 + 18dp」归零：无头部区的渐进曲线与有头部区的
+  /// [MiGradientBlurProfile.edgeFeather]（16dp，底缘羽化带，配方值）——
+  /// 曲线拉伸到「盒高 + 16dp」归零：无头部区的渐进曲线与有头部区的
   /// [headerBlurBands] 同一口径；实测羽化尾段在胶囊行底之后约 6dp，
-  /// 再叠 18dp 羽化带后盒底交界完全不可读。布局（占位 / 让位）仍按本方法
+  /// 再叠 16dp 羽化带后盒底交界完全不可读。布局（占位 / 让位）仍按本方法
   /// 的返回值声明，羽化只向下绘制溢出。
   double materialExtent(BuildContext context) {
     if (!hasMaterial) return 0;
@@ -545,7 +545,7 @@ class MiTopBar extends StatefulWidget {
   /// **只服务「无头部区」形态**（纯标题 / 纯材质）—— 那一档是渐进曲线：
   /// 几何按 [extent]（材质盒高）+ 底缘羽化 [MiGradientBlurProfile.edgeFeather]
   /// 等比拉伸、σ 不变（[MiGradientBlurProfile.bands] 末段落在 119dp，
-  /// 材质盒 128.9 + 18 = 146.9dp 就整体拉到 146.9 才归零）—— 与
+  /// 材质盒 128.9 + 16 = 144.9dp 就整体拉到 144.9 才归零）—— 与
   /// [MiGradientBlur] 的实际渲染逐段同源。有头部区的形态走另一条实测曲线，
   /// 见 [headerBlurBands]。
   @visibleForTesting
@@ -566,8 +566,8 @@ class MiTopBar extends StatefulWidget {
 
   /// **有头部区**形态的磨砂：按头部区实测曲线（[MiHeaderBlurProfile]）铺成
   /// 分段定 σ 阶梯，拉伸铺满 0…[extent]、带底归零。顶栏自身的生产口径传
-  /// 「材质盒高 + [MiGradientBlurProfile.edgeFeather]（18dp 底缘羽化）」，
-  /// 宿主自拼浮动头部想要同款羽化时同样在自己的盒高上加 18dp。
+  /// 「材质盒高 + [MiGradientBlurProfile.edgeFeather]（16dp 底缘羽化）」，
+  /// 宿主自拼浮动头部想要同款羽化时同样在自己的盒高上加 16dp。
   ///
   /// 与 [visibleBlurBands] 是两条实测曲线（两个页面形态各自的度量）：
   /// 头部区（首页亮/暗，1220×2656 原生素材）平台段 σ ≈ 8.5dp，沿 y
@@ -773,7 +773,7 @@ class MiTopBar extends StatefulWidget {
               ));
     // 材质层：磨砂（可关，独立组件）+ 压色（可关），两者共用「顶栏盖住的
     // 那块区域」，磨砂曲线与压色渐变拉伸到同一**绘制高**（盒高 + 底缘羽化
-    // 18dp，见 MiGradientBlurProfile.edgeFeather）并在那里归零。
+    // 16dp，见 MiGradientBlurProfile.edgeFeather）并在那里归零。
     //
     // ⚠️ 转场期间盒高**钉住不插值**。盒高每帧变一点，磨砂段（头部曲线一档
     // 9 段 `ClipRect` + `BackdropFilter`）的矩形就每帧位移一次 —— 整条头部区
@@ -787,9 +787,9 @@ class MiTopBar extends StatefulWidget {
     final materialHeight = searching && t < 1
         ? targetMaterialHeight + collapsedRow
         : targetMaterialHeight;
-    // 绘制高 = 材质盒 + 底缘羽化 18dp（配方值）。羽化是常量，不随转场
+    // 绘制高 = 材质盒 + 底缘羽化 16dp（配方值）。羽化是常量，不随转场
     // 插值 —— 盒高钉住的约束不受影响；布局（占位 / 让位）仍按
-    // materialHeight 声明，多出的 18dp 纯属向下绘制溢出。
+    // materialHeight 声明，多出的 16dp 纯属向下绘制溢出。
     final paintHeight = materialHeight > 0
         ? materialHeight + MiGradientBlurProfile.edgeFeather
         : 0.0;
@@ -803,7 +803,7 @@ class MiTopBar extends StatefulWidget {
         // 材质的羽化带画在顶栏布局盒之下（绘制溢出），不能被裁掉
         clipBehavior: Clip.none,
         children: [
-          // 0) 材质底（磨砂 + 压色），铺满 paintHeight（含底缘羽化 18dp）
+          // 0) 材质底（磨砂 + 压色），铺满 paintHeight（含底缘羽化 16dp）
           if (materialHeight > 0)
             Positioned(
               left: 0,
@@ -816,7 +816,7 @@ class MiTopBar extends StatefulWidget {
                     // 1) 磨砂：**两种形态两条实测曲线**（各自度量，见类文档）
                     //    · 无头部区 → 内容区自己那层顶部**渐进**模糊，本体是独立
                     //      组件 [MiGradientBlur]（与顶栏无关，只是位置正好重合）；
-                    //      组件内部把曲线拉伸到「height + 18dp 羽化」= paintHeight，
+                    //      组件内部把曲线拉伸到「height + 16dp 羽化」= paintHeight，
                     //      与压色盒同高。压色盒比曲线高时其比例 stop 会一起拉长，
                     //      实心段下沿按同一比例换算后再交给组件跳过。
                     //    · 有头部区 → 头部区自己的**渐进**曲线（[MiHeaderBlurProfile]：
@@ -842,7 +842,7 @@ class MiTopBar extends StatefulWidget {
                         ),
                     // 2) 叠色：顶部最深 → 盒底渐隐（亮 = 页底色 @0.86→0，
                     //    深 = 黑 @0.88→0，Telegram 配方去实底，见 MiTopBarPalette）。
-                    //    梯度 stop 是比例值，盒子拉高即等比拉伸（含 18dp 羽化带）。
+                    //    梯度 stop 是比例值，盒子拉高即等比拉伸（含 16dp 羽化带）。
                     if (showSurface)
                       Positioned.fill(
                         child: DecoratedBox(

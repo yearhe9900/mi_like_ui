@@ -321,7 +321,7 @@ MiActionEntryRow(entries: [
 （`showBack: true` 显示，`onBack` 决定可点性）。
 
 **磨砂材质**按是否有头部分两种形态（两层都铺在「材质盒 + 底缘羽化
-18dp」的绘制盒上，`MiGradientBlurProfile.edgeFeather`，Telegram iOS 26
+16dp」的绘制盒上，`MiGradientBlurProfile.edgeFeather`，Telegram iOS 26
 风格边缘配方）：
 
 - 无头部区（纯标题 / 纯材质）：**渐进磨砂** —— σ 自栏顶 5.37dp 向下衰减，
@@ -334,7 +334,7 @@ MiActionEntryRow(entries: [
 纯黑，α 峰值 0.86 / 0.88 → 52% 处 0.68 / 0.70 → 80% 处 0.24 / 0.26 →
 盒底 0，**全段半透明、绝不实底**（Telegram iOS 26 风格指南配方，外部真机
 验证作交叉参考；旧口径的 HyperOS 深色实心 1.0 平台段已废止）。磨砂负责
-「糊」、压色负责「遮」，两者都在盒底之下再向下羽化 18dp，内容穿过栏底时
+「糊」、压色负责「遮」，两者都在盒底之下再向下羽化 16dp，内容穿过栏底时
 读不出交界。
 
 Flutter 无位置相关模糊，渐进曲线以**分段定 σ 阶梯**实现（相邻段 σ 比
@@ -362,14 +362,14 @@ Stack(children: [
   ListView(children: [...]),
   Positioned(
     top: 0, left: 0, right: 0,
-    // 120dp 作用区 + 底缘 18dp 羽化（绘制溢出），σ5.37 衰减至 0
+    // 120dp 作用区 + 底缘 16dp 羽化（绘制溢出），σ5.37 衰减至 0
     child: MiGradientBlur(height: 120),
   ),
 ]);
 ```
 
 曲线形状固定、作用区高度随 `height` 等比伸缩，并在「height + 底缘羽化
-18dp」处归零（`MiGradientBlurProfile.edgeFeather`；布局盒仍是 `height`，
+16dp」处归零（`MiGradientBlurProfile.edgeFeather`；布局盒仍是 `height`，
 羽化带向下绘制溢出），区底无硬边。上层若有
 不透明压色，可传 `opaqueScrimBottom` + `underSurface: true` 跳过被完全
 遮住的段落以节省渲染（⚠️ 内置配方已全部去实底、均为半透明，此优化当前

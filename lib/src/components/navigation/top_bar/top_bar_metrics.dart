@@ -122,8 +122,8 @@ class MiTopBarMetrics {
   /// 材质盒高（磨砂层与叠色层共用）：128.9dp。
   ///
   /// 历史度量：深色参考页叠色完全透明处 128.9dp、磨砂遮罩 119.0dp 归零。
-  /// **绘制**范围另含底缘羽化 [MiGradientBlurProfile.edgeFeather]（18dp，
-  /// Telegram iOS 26 风格边缘配方）—— 曲线拉伸到 146.9dp 才归零；本值只
+  /// **绘制**范围另含底缘羽化 [MiGradientBlurProfile.edgeFeather]（16dp，
+  /// Telegram iOS 26 风格边缘配方）—— 曲线拉伸到 144.9dp 才归零；本值只
   /// 声明布局盒（占位 / 让位），羽化是盒下的绘制溢出。
   static const double scrimHeight = 128.9;
 
