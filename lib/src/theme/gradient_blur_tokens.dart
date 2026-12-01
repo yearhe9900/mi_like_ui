@@ -138,11 +138,11 @@ class MiGradientBlurProfile {
 /// | 155       | ≈0.4        | 0.5          |
 /// | ≥162      | 0           | 0            |
 ///
-/// 即 **平台段 8.5dp 到 35dp，此后线性衰减、158dp 归零**——胶囊行底
-/// （152dp）之后还有约 6dp 的羽化带，不是硬切（胶囊正下方的横幅文字
-/// 仍轻微发虚、再往下才锐利；暗色素材 155dp 处横幅上缘实测 σ0.4dp）。
-/// 佐证：亮色左右缘独立拟合、暗色右缘弱样本、以及滚动帧里横幅上缘穿过
-/// 玻璃区时的宽度变化（502…514dp 处 1.4px、482dp 处 3.5px）指向同一曲线。
+/// 原始拟合为 **平台段 8.5dp 到 35dp，此后线性衰减、158dp 归零**；与用户
+/// 提供的 HyperOS 参考图对照后，原值在实际页面显得过糊，当前渲染曲线按
+/// 0.647 比例回调至平台段 5.5dp（范围与衰减形状不变）。原始采样仍作为曲线
+/// 形状依据，当前强度是观感校准值，不是新一轮像素测量。胶囊行底（152dp）
+/// 后仍保留约 6dp 的尾段羽化，不硬切。
 ///
 /// ⚠️ 旧口径「头部区是恒定 σ、胶囊底硬切」出自 884×1920 低清素材，
 /// 受视频压缩软化与分辨率限制不可分辨渐变；本轮原生素材推翻该结论。
@@ -150,7 +150,7 @@ class MiGradientBlurProfile {
 class MiHeaderBlurProfile {
   const MiHeaderBlurProfile._();
 
-  /// 平台段 σ（dp）= [MiTransparencyTokens.blurSigmaHeaderTop]（8.5）。
+  /// 平台段 σ（dp）= [MiTransparencyTokens.blurSigmaHeaderTop]（5.5，参考图对照回调值）。
   static const double sigma = MiTransparencyTokens.blurSigmaHeaderTop;
 
   /// 曲线从栏顶到完全清晰的**名义**跨度（dp）= 158。

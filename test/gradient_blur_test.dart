@@ -125,7 +125,7 @@ void main() {
         expect(base, hasLength(MiHeaderBlurProfile.bands.length));
 
         // 快速运动（scale ≤ 0.8）：9 段合并成 3 段（省帧），σ 等比缩放后
-        // 单调递减、无缝铺满
+        // 单调递减、相邻段无缝衔接并铺满作用区
         final fast = MiTopBar.headerBlurBands(
           MiTopBarPalette.dark,
           extent: 156,
@@ -139,10 +139,10 @@ void main() {
           expect(fast[i].top, closeTo(fast[i - 1].bottom, 1e-9));
           expect(fast[i].sigma < fast[i - 1].sigma, isTrue);
         }
-        // 合并 σ = 段高加权均值 × scale（首组 = 平台两段 8.5/7.98，h 35/15）
+        // 合并 σ = 段高加权均值 × scale（首组 = 平台两段 5.5/5.16，h 35/15)
         expect(
           fast.first.sigma,
-          moreOrLessEquals((8.5 * 35 + 7.98 * 15) / 50 * 0.6, epsilon: 1e-9),
+          moreOrLessEquals((5.5 * 35 + 5.16 * 15) / 50 * 0.6, epsilon: 1e-9),
         );
 
         // 量化：0.62 → 0.6 档（同档拿到同一组 σ → MiFilterCache 命中）
@@ -156,7 +156,7 @@ void main() {
       });
 
       test('σScale 太小时渐进段整段剔除（返回空）', () {
-        // 8.5 × 0.01 → 量化后 ≈0 → 全部剔除
+        // 5.5 × 0.01 → 量化后 ≈0 → 全部剔除
         expect(
           MiTopBar.headerBlurBands(
             MiTopBarPalette.dark,

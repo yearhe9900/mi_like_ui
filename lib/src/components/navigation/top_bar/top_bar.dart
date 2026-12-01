@@ -33,9 +33,9 @@ import 'top_bar_metrics.dart';
 ///      （[MiGradientBlurProfile.bands]；盒高变化时曲线形状固定、范围等比
 ///      伸缩）；
 ///    * 有头部区（搜索栏 / 标签行）：**渐进磨砂（头部区度量）**，σ 自
-///      [MiHeaderBlurProfile.sigma]（8.5dp 平台段）沿 y 线性衰减，胶囊行底
-///      后羽化收尾（[headerBlurBands]；本轮 1220×2656 明暗双素材实测，
-///      曲线见 [MiHeaderBlurProfile]）。
+///      [MiHeaderBlurProfile.sigma]（5.5dp 平台段，参考图对照回调值）沿 y
+///      线性衰减，胶囊行底后羽化收尾（[headerBlurBands]；原始素材拟合曲线
+///      见 [MiHeaderBlurProfile]）。
 ///  * **压色**（[showSurface]）：顶部最深、向下渐隐的压色层
 ///    （[MiTopBarPalette.scrimGradient]，峰值亮 0.86 / 深 0.88、全段
 ///    半透明绝不实底），保证标题可读。大标题形态默认开启；
@@ -360,9 +360,9 @@ class MiTopBar extends StatefulWidget {
   /// 高复用。**两种形态两条实测曲线**：
   ///  * 无头部区：渐进曲线（独立组件 [MiGradientBlur]），σ 沿 y 递减到材质盒
   ///    底归零 —— 栏底既不糊也不留硬边；
-  ///  * 有头部区：头部区自己的渐进曲线（[headerBlurBands]，平台段 8.5dp、
-  ///    线性衰减、胶囊行底后约 6dp 羽化收尾；本轮 1220×2656 双素材实测，
-  ///    见 [MiHeaderBlurProfile]）。
+  ///  * 有头部区：头部区自己的渐进曲线（[headerBlurBands]，平台段 5.5dp、
+  ///    线性衰减、胶囊行底后约 6dp 羽化收尾；按参考图对照回调，原始拟合见
+  ///    [MiHeaderBlurProfile]）。
   ///
   /// 内置的搜索栏 / 胶囊行**始终自绘自己的玻璃**（backdrop + 内缘亮边）——
   /// 本层是随 y 衰减的背景磨砂，两层叠加才是素材里的材质；关掉本层
@@ -570,7 +570,7 @@ class MiTopBar extends StatefulWidget {
   /// 宿主自拼浮动头部想要同款羽化时同样在自己的盒高上加 14dp。
   ///
   /// 与 [visibleBlurBands] 是两条实测曲线（两个页面形态各自的度量）：
-  /// 头部区（首页亮/暗，1220×2656 原生素材）平台段 σ ≈ 8.5dp，沿 y
+  /// 头部区平台段 σ = 5.5dp（原始拟合 8.5dp，按用户参考图对照回调），沿 y
   /// **线性衰减**，胶囊行底（152dp）后约 6dp 羽化收尾 —— 不是旧口径的
   /// 「恒定 σ + 硬切」（那出自 884×1920 低清素材，压缩软化下不可分辨
   /// 渐变；本轮侧边阶跃 erf 拟合逐深度给出 7.6…9.0 / 3.2…4.4 / ≈0.4dp）。
@@ -611,8 +611,9 @@ class MiTopBar extends StatefulWidget {
     final source = fast
         ? _mergedBands(MiHeaderBlurProfile.bands, 3)
         : MiHeaderBlurProfile.bands;
-    // 快速运动中 σ<1dp 的段在运动掩蔽下不可辨，直接省掉（省帧）。
-    final minSigma = fast ? 1.0 : MiHeaderBlurProfile.minVisibleSigma;
+    // 运动中主要靠合并省帧；尾段仍保留到亚像素阈值（与静止态一致），
+    // 避免低强度曲线因 σ<1 而提前截断、出现可见硬边。
+    final minSigma = MiHeaderBlurProfile.minVisibleSigma;
     final bands = <MiTopBarBlurBand>[];
     for (final band in source) {
       final sigma = band.sigma * scale;
@@ -820,8 +821,8 @@ class MiTopBar extends StatefulWidget {
                     //      与压色盒同高。压色盒比曲线高时其比例 stop 会一起拉长，
                     //      实心段下沿按同一比例换算后再交给组件跳过。
                     //    · 有头部区 → 头部区自己的**渐进**曲线（[MiHeaderBlurProfile]：
-                    //      平台段 8.5dp、线性衰减、胶囊行底后羽化收尾；1220×2656
-                    //      明暗双素材实测），拉伸铺满绘制高（含羽化）、带底归零。
+                    //      平台段 5.5dp、线性衰减、胶囊行底后羽化收尾；按参考图
+                    //      对照回调），拉伸铺满绘制高（含羽化）、带底归零。
                     if (showBlur)
                       if (hasHeaderSlot)
                         ..._uniformBands(

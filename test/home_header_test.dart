@@ -11,8 +11,8 @@ import 'package:mi_like_ui/demo/mock_pages.dart';
 ///
 /// 参考图的三条硬事实，这里逐条钉住：
 ///  1. 搜索栏与胶囊行**悬浮**在高频横幅上（横幅从屏顶 y = 0 起铺）；
-///  2. 头部区磨砂是**渐进阶梯**（[MiHeaderBlurProfile]：平台段 8.5dp，
-///     沿 y 线性衰减），从 y = 0 铺满到栏底（实测 152dp，
+///  2. 头部区磨砂是**渐进阶梯**（[MiHeaderBlurProfile]：平台段 5.5dp，
+///     参考图对照回调后沿 y 线性衰减），从 y = 0 铺满到栏底（实测 152dp，
 ///     本 demo = `occupiedHeight` 156dp），之后完全清晰；
 ///  3. 胶囊行底就是磨砂底 —— 再往下滚进来的横幅 / 卡片是锐利的。
 ///
@@ -95,7 +95,7 @@ void main() {
     expect(find.byType(MiTopBar), findsOneWidget);
   });
 
-  testWidgets('头部区磨砂 = 渐进阶梯（平台 8.5dp → 羽化收尾）、0…栏底+14dp 羽化',
+  testWidgets('头部区磨砂 = 渐进阶梯（平台 5.5dp → 羽化收尾）、0…栏底+14dp 羽化',
       (tester) async {
     for (final mode in MiThemeMode.values) {
       await pumpHome(tester, mode);
@@ -119,7 +119,7 @@ void main() {
             '带内渐隐、非硬切',
       );
 
-      // 每段 σ 逐档取自实测曲线：平台段 8.5dp 起单调递减（顶部最糊、
+      // 每段 σ 逐档取自回调曲线：平台段 5.5dp 起单调递减（顶部最糊、
       // 向下渐清，不是恒定一段）
       for (var i = 0; i < filters.length; i++) {
         final sigma = MiHeaderBlurProfile.bands[i].sigma;

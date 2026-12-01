@@ -941,7 +941,7 @@ void main() {
       expect(
         headerBands,
         hasLength(MiHeaderBlurProfile.bands.length),
-        reason: '头部区是渐进阶梯（平台 8.5dp → 羽化收尾），不是恒定一段',
+        reason: '头部区是渐进阶梯（平台 5.5dp → 羽化收尾），不是恒定一段',
       );
       expect(blurLayers(), findsNWidgets(headerBands.length));
       expect(tester.getRect(blurLayers().first).top, 0);
@@ -1000,8 +1000,8 @@ void main() {
       expect(covered, hasLength(bare.length));
       expect(covered.last.bottom, closeTo(109.0 * k, 0.01));
 
-      // 头部区形态**不走这条曲线**：另一条实测曲线（平台段 8.5dp、线性
-      // 衰减、胶囊行底后羽化收尾；1220×2656 明暗双素材，见 [MiHeaderBlurProfile]）
+      // 头部区形态**不走这条曲线**：另一条渐进曲线（原始拟合后按参考图
+      // 对照回调至平台段 5.5dp；线性衰减、胶囊行底后羽化收尾）
       final tall = MiTopBar.headerBlurBands(
         MiTopBarPalette.dark,
         extent: 156.0,
@@ -1016,8 +1016,8 @@ void main() {
         expect(tall[i].sigma <= tall[i - 1].sigma, isTrue);
         expect(tall[i - 1].sigma / tall[i].sigma, lessThan(2.4));
       }
-      // 与实测锚点对齐：阶梯 σ 取段中点值，与线性模型
-      // σ(y) = 8.5·(158−y)/123 的偏差 ≤ 0.6dp（尾部圆整档）
+      // 阶梯 σ 取段中点值，与参考图回调后的线性模型
+      // σ(y) = 5.5·(158−y)/123 的偏差 ≤ 0.6dp（尾部圆整档）
       double sigmaAt(double y) {
         final k = 156.0 / MiHeaderBlurProfile.nominalExtent;
         for (final band in tall) {
@@ -1027,7 +1027,7 @@ void main() {
       }
       double linear(double y) => y <= 35
           ? MiHeaderBlurProfile.sigma
-          : 8.5 * (158 - y) / 123;
+          : 5.5 * (158 - y) / 123;
       for (final y in [20.0, 57.0, 85.0, 116.0, 140.0]) {
         expect(
           sigmaAt(y),
@@ -1738,14 +1738,14 @@ void main() {
 
     test('headerBlurBands 已公开：宿主自拼头部可直接消费同一曲线', () {
       // `@visibleForTesting` 已移除 —— 编译期即验证公开性（生产代码合法）
-      // 用浅色配方（全段半透明 → 平台段不被实心段裁剪）验证平台段 σ=8.5
+      // 用浅色配方（全段半透明 → 平台段不被实心段裁剪）验证平台段 σ=5.5
       final bands = MiTopBar.headerBlurBands(
         MiTopBarPalette.light,
         extent: 200,
       );
       expect(bands, isNotEmpty);
-      // σ 量化 0.05 档 / 平台段 σ=8.5（MiHeaderBlurProfile）不因公开化改变
-      expect(bands.first.sigma, closeTo(8.5, 0.001));
+      // σ 量化 0.05 档 / 平台段 σ=5.5（MiHeaderBlurProfile）不因公开化改变
+      expect(bands.first.sigma, closeTo(5.5, 0.001));
     });
   });
 }
