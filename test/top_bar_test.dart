@@ -240,7 +240,7 @@ void main() {
       expect(_baselineArgOf(tester, _compact), closeTo(_compactBaseline, 0.01));
       expect(_opacityOf(tester, _compact), 0.0);
 
-      // 遮罩：满宽、绘制高 = 材质盒 + 底缘羽化 16dp（布局盒不变）
+      // 遮罩：满宽、绘制高 = 材质盒 + 底缘羽化 14dp（布局盒不变）
       final scrim = tester.getRect(_scrimDark);
       expect(scrim.left, 0);
       expect(scrim.width, 393);
@@ -644,7 +644,7 @@ void main() {
 
       // 忠实度关键：必须有 backdrop 模糊（上一版缺失的正是这层）。
       // 去实底后深色与亮色一样全段半透明 → 一段都不能省，段数按
-      // visibleBlurBands（= 生产渲染口径，含 16dp 羽化）核。
+      // visibleBlurBands（= 生产渲染口径，含 14dp 羽化）核。
       final bands = MiTopBar.visibleBlurBands(MiTopBarPalette.dark);
       final finder = blurLayers();
       expect(finder, findsNWidgets(bands.length));
@@ -669,7 +669,7 @@ void main() {
       // 深色：去实底后第一段从栏顶开始（与亮色一致、无实心段可跳），
       // 段间无缝隙；最后一段止于曲线尾部折算到绘制盒后的位置（σ=0.30 的
       // 尾段 < minVisibleBlurSigma，亚像素、不绘制）—— 曲线按
-      // 「119dp → 绘制盒 = 材质盒 128.9 + 羽化 16dp」等比拉伸
+      // 「119dp → 绘制盒 = 材质盒 128.9 + 羽化 14dp」等比拉伸
       const tailScale =
           (MiTopBarMetrics.scrimHeight + MiGradientBlurProfile.edgeFeather) /
               119.0;
@@ -922,10 +922,10 @@ void main() {
       expect(
         tester.getRect(_scrimDark).height,
         closeTo(156.0 + MiGradientBlurProfile.edgeFeather, 0.01),
-        reason: '头部区形态的叠色铺满整条顶栏 + 16dp 羽化带（否则搜索栏 / 胶囊四周会断层）',
+        reason: '头部区形态的叠色铺满整条顶栏 + 14dp 羽化带（否则搜索栏 / 胶囊四周会断层）',
       );
 
-      // ③ 只开磨砂：有模糊、无压色；按头部区实测曲线铺满绘制高 156 + 16dp
+      // ③ 只开磨砂：有模糊、无压色；按头部区实测曲线铺满绘制高 156 + 14dp
       await tester.pumpWidget(harness(
         title: null,
         showBack: false,
@@ -968,9 +968,9 @@ void main() {
       ));
 
       // 磨砂两处形态（纯标题 128.9 / 头部区 156）用**同一条**实测 σ(y) 曲线，
-      // 但范围拉伸到各自绘制盒底（材质盒 + 16dp 羽化）—— 曲线是内容区自己的
+      // 但范围拉伸到各自绘制盒底（材质盒 + 14dp 羽化）—— 曲线是内容区自己的
       //（无顶栏的「每日精选」页顶部照样糊、到 ~120dp 自然收尾；分类页则糊到
-      // 胶囊行下方再羽化 16dp），形状固定、范围跟栏高走。
+      // 胶囊行下方再羽化 14dp），形状固定、范围跟栏高走。
       //
       // 关掉叠色时上半段裸露，必须**从 0 开始糊**（实机踩过：跳过它栏顶一片清晰）
       final bare = MiTopBar.visibleBlurBands(
@@ -980,9 +980,9 @@ void main() {
       expect(bare.first.top, 0);
       expect(bare.first.sigma, MiTopBarPalette.blurSigma);
       expect(bare.last.sigma, lessThan(bare.first.sigma), reason: 'σ 沿 y 递减');
-      // 纯标题形态按绘制盒 128.9 + 16 羽化 = 144.9 拉伸：曲线名义终点
-      // 119dp → 144.9，末段 σ = 0.30 < minVisibleBlurSigma 已被剔除
-      //（亚像素、无视觉差），所以**实际绘制的**下沿是 109 × 144.9 / 119
+      // 纯标题形态按绘制盒 128.9 + 14 羽化 = 142.9 拉伸：曲线名义终点
+      // 119dp → 142.9，末段 σ = 0.30 < minVisibleBlurSigma 已被剔除
+      //（亚像素、无视觉差），所以**实际绘制的**下沿是 109 × 142.9 / 119
       const k =
           (MiTopBarMetrics.scrimHeight + MiGradientBlurProfile.edgeFeather) /
               119.0;
@@ -1051,7 +1051,7 @@ void main() {
         reason: '无实心段 → 一段都不省',
       );
 
-      // 纯标题形态的叠色铺到绘制盒底（材质盒 128.9 + 羽化 16dp）
+      // 纯标题形态的叠色铺到绘制盒底（材质盒 128.9 + 羽化 14dp）
       await tester.pumpWidget(harness(offset: 40));
       expect(
         tester.getRect(_scrimDark).height,
@@ -1329,7 +1329,7 @@ void main() {
       expect(
         barBlurs(),
         findsNWidgets(
-          // 头部区渐进段（去实底 → 全段可见，绘制高含 16dp 羽化）+ 搜索栏
+          // 头部区渐进段（去实底 → 全段可见，绘制高含 14dp 羽化）+ 搜索栏
           // 1 层 + 胶囊条 1 层（合并裁切）
           MiTopBar.headerBlurBands(
             MiTopBarPalette.dark,

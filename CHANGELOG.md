@@ -16,11 +16,11 @@
   厚重的「死黑墙 / 死白墙」。深色实心段废止后 `scrimOpaqueBottom` 内置
   配方全为 0，「压色实心段内跳过模糊段」的省帧路径只留给宿主自叠不透明
   压色的场景（`MiTopBarMetrics.scrimSolidBottom` 已删除）。
-- **磨砂与压色底缘向下羽化 16dp**（`MiGradientBlurProfile.edgeFeather`；
-  指南值为「顶部遮罩 = 顶栏总高 + 18px」，本库按需取 16dp）：σ 阶梯与压色
-  渐变整体拉伸到「材质盒高 + 16dp」归零，内容穿过栏底时读不出交界；
+- **磨砂与压色底缘向下羽化 14dp**（`MiGradientBlurProfile.edgeFeather`；
+  指南值为「顶部遮罩 = 顶栏总高 + 18px」，本库按需取 14dp）：σ 阶梯与压色
+  渐变整体拉伸到「材质盒高 + 14dp」归零，内容穿过栏底时读不出交界；
   布局盒 / 占位 / 让位
-  声明不变，多出的 16dp 是纯绘制溢出（`MiGradientBlur` 与 `MiTopBar` 根
+  声明不变，多出的 14dp 是纯绘制溢出（`MiGradientBlur` 与 `MiTopBar` 根
   Stack 改 `clipBehavior: Clip.none`）。`MiGradientBlur(height: h)` 独立使用
   时同样自动带羽化。性能预算阈值按实测 +3% 重标（去实底后深色不再跳段，
   「我的」形态 5 → 7 段，三档面积相应上涨）。
